@@ -1,17 +1,32 @@
-# 第一题 · 路线 B
+# 第一题 · 路线 B 工作流复现
 
-在 Wanxiang 仓库根目录运行。使用 Python 3.13.17，下面为 Windows PowerShell 命令。其他平台激活虚拟环境后用 python 替换解释器路径。仅安装两种适配器依赖，无需 LLM 密钥或 GPU。
+在 Wanxiang 仓库根目录运行。环境为 Windows、Python 3.13.17，依赖版本见 requirements.txt。
 
-```powershell
+~~~powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r assignment/reproduction/requirements.txt
 $env:OPENBLAS_NUM_THREADS="1"
 .\.venv\Scripts\python.exe -m assignment.reproduction.run
 .\.venv\Scripts\python.exe -m assignment.reproduction.check
-```
+~~~
 
-输入为 packages/energy-expert/dataset/PVOD/station00.csv。无需复制数据。run 调用官方 pipeline 并覆盖同名报告。check 读取报告、断言本题固定划分、复算误差并生成窗口表和图片。MLForecast 1.1.0 默认使用 Optuna TPESampler(seed=0)，绘图无随机抽样。
+## 数据与方法
 
-结果在 outputs/reproduction。validation_scores.csv 是官方候选顺序，按 mae 升序查看排名。test_scores.csv 仅为冠军，test_comparison_scores.csv 和 test_comparison_forecasts.csv 包含两种模型及官方附加组合。selection.json 保存边界和调参详情。逐窗分析使用 test_windows.csv，图和绘图数据为 window.png、window.svg 和 window.csv。仓库默认忽略 outputs，交作业打包时请纳入该目录。数据授权见官方 dataset/PVOD/README.md。
+输入文件为 packages/energy-expert/dataset/PVOD/station00.csv。按时间排序、去重并保留最后一个时间缺口之后的连续区间，再按 60%、20%、20% 划分训练、验证和测试段。
 
-第二题可从 assignment.common.pvod 导入 station、metrics、plot_window。对官方预测长表添加场景列后调用 metrics(df, ["model", "scenario"])。plot_window 接受单站长表、起点时间戳和已有输出目录。增加模型时同步调整 top_k 并确认内层最小历史长度。
+run.py 调用 Wanxiang 官方滚动评测流程，比较 SeasonalNaive 和 AutoRidge，生成预测与评分结果。MLForecast 1.1.0 使用 Optuna TPESampler(seed=0) 搜索三组参数；AutoRidge 在训练段选择参数，验证集按 MAE 排名，测试前使用训练与验证段重新拟合。预测长度和滚动步长均为 96 点。
+
+check.py 检查固定划分、历史截止点、预测时间对齐和季节基线等式，重新计算误差并生成窗口表及图片。
+
+## 结果文件
+
+结果保存在 outputs/reproduction：
+
+- validation_scores.csv：验证集误差，按 mae 升序查看排名。
+- test_scores.csv：验证冠军的测试结果。
+- test_comparison_scores.csv、test_comparison_forecasts.csv：共同方法及官方附加组合的测试结果与预测值。
+- selection.json：数据边界、参数选择和调参记录。
+- test_windows.csv：逐窗口误差。
+- window.png、window.svg、window.csv：代表窗口的图像及绘图数据。
+
+AutoRidge 与 SeasonalNaive 的测试 MAE 分别为 0.3504、0.3727。详细推导、图表与分析位于根目录的期末考核报告。数据来源及授权说明见 packages/energy-expert/dataset/PVOD/README.md。

@@ -1,10 +1,10 @@
-# 第三题 · 七天历史能否改善次日光伏功率预测？
+# 第三题 · 七天历史与次日光伏功率预测
 
-小组成员按本地课程作业入口记录为曾皓哲（2452607）、齐永恒（2451784）、许晓雯（2459322）。仓库 origin 为 https://github.com/Angrekom-Academy/Wanxiang 。本次实现由 Codex 辅助生成，具体个人贡献请按实际参与情况登记。
+使用 LightGBM 学习归一化功率相对辐照度基线的残差，比较预报特征、历史功率、天气代理状态和气象偏差特征。最终采用 HS 特征组合。
 
-## 组员复核
+## 运行方法
 
-保留 assignment/research 与 outputs/research 的相对位置。解压后从根目录在 PowerShell 执行，实测 Windows、CPython 3.13，依赖见锁定清单。
+从 Wanxiang 仓库根目录打开 PowerShell。保持 assignment/research 与 outputs/research 的相对位置，环境为 Windows、CPython 3.13，依赖版本见 requirements.txt。
 
 ~~~powershell
 cd assignment/research
@@ -18,8 +18,24 @@ python experiment.py
 python figures.py
 ~~~
 
-离线部署可在同平台联网机预先运行 python -m pip download -r requirements.txt -d wheels，复制 wheels 后安装时追加 --no-index --find-links wheels。安装完毕后计算无需联网、API 或仓库其他包。
+离线安装时，可在同平台联网机器执行 python -m pip download -r requirements.txt -d wheels，复制 wheels 后安装时追加 --no-index --find-links wheels。安装完成后的训练与预测不调用外部 API。
 
-1. run.py 保持原字节，预期两行 2.4727%、2.1258%。verify.py 用相同切分检查 12 个样本正序与逆序输出、有限性、容量界限和树序列化结果。原版重放仅在内存替换模块，预期 2.4727%、1.8383%，见 baseline.txt。
-2. 评测只需 solution.py 的 fit(train) 和 predict(models,history,forecast)。按时间升序输入单站 672 行完整历史和 96 行前五列预报，返回 96 个 MW 值。外部样本按 student.md 字段另加 case_id，可运行 python run.py 样本文件夹 predictions.csv，文件夹含 history.csv 与 forecast.csv，程序使用全部 train.csv 拟合。
-3. experiment.py 覆盖输出目录同名表，figures.py 重绘图。scores.csv 的数字行为训练天数，A/B/C 和 rolling 只汇总前五轮。cases.csv 为站日误差，bias 是事后实测减预报的日均辐照度，仅供诊断。curves.csv 为逐点 MW，stats.csv 和 transition_*.csv 是全年描述统计与行归一化转移频率。最终模型读 HS 列。结果目录可能受仓库忽略规则影响，交接包已单独收录。
+## 验证结果与接口
+
+- run.py 使用原始评测脚本，预期输出 SeasonalNaive 2.4727%、当前 HS 模型 2.1258%。
+- verify.py 检查相同切分下 12 个样本的正序与逆序输出、有限性、容量范围及模型不变性。
+- 原版岭回归通过在内存中替换评测模块进行比较，预期输出 2.4727%、1.8383%，对应 outputs/research/baseline.txt。
+- solution.py 提供 fit(train) 和 predict(models, history, forecast)。单个样本包含一个场站的 672 行历史和 96 行次日预报，返回 96 个 MW 功率值。
+- 外部样本的字段与 case_id 说明见 student.md。运行 python run.py 样本文件夹 predictions.csv 时，样本文件夹应包含 history.csv、forecast.csv，评测程序使用全部公开 train.csv 拟合。
+
+## 实验结果文件
+
+experiment.py 更新 outputs/research 中的实验表，figures.py 生成对比图。主要文件如下：
+
+- scores.csv：不同训练长度、特征组合和基线的 nMAE；rolling 及 A、B、C 行汇总前五轮结果，HS 列对应最终模型。
+- cases.csv：逐场站、逐预测日误差。bias 是事后实测减预报的日均辐照度差，用于误差诊断。
+- curves.csv：逐点功率真值及各方法预测，单位 MW。
+- stats.csv、transition_*.csv：全年描述统计及行归一化转移频率。
+- validation.png、failure.png：滚动验证、消融和失败案例图。
+
+五轮滚动验证中，F、HS、HSC 的平均 nMAE 分别为 3.3653%、3.1820%、3.2100%；12 月标准验证中，原版岭回归为 1.8383%，HS 为 2.1258%。研究假设、公式、比较结果与失败案例分析位于根目录的期末考核报告。

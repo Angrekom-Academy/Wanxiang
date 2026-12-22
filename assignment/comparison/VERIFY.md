@@ -1,9 +1,8 @@
-# 组员复跑与验收
+# 第二题运行与结果核验
 
-在自己的 comparison 检出中同步 README 所列上游和公共模块。压缩包直接解至仓库根目录，已有修改先备份。包中没有公共代码、第一题源码、虚拟环境和原始站点文件。Windows PowerShell 使用 Python 3.13.17，在仓库根目录执行以下命令。
+在 Wanxiang 仓库根目录打开 PowerShell。公共模块、第一题结果和 station00.csv 已包含在仓库中。运行环境为 Windows、Python 3.13.17，依赖版本见 requirements.txt。
 
 ~~~powershell
-Get-FileHash assignment/common/pvod.py
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r assignment/comparison/requirements.txt
 $env:OPENBLAS_NUM_THREADS="1"
@@ -12,7 +11,17 @@ $env:OPENBLAS_NUM_THREADS="1"
 .\.venv\Scripts\python.exe -m assignment.comparison.check_baselines
 ~~~
 
-1. 比对公共文件哈希。若仅换行不同，可检查 station 和 metrics 的实现。requirements-original.txt 仅记录历史环境，勿与当前依赖混装。
-2. 回放重写 archive 的分析表和图片。重训重写 rerun，保留 archive。核对 selection.json 的测试起点和 15 个内层窗口。入口会核对 9216 个模型预测、每窗 96 步、时间顺序、真值及官方总体误差。Optuna 个别候选可返回 inf，应检查最终分数为有限值。
-3. 最后一条需要第一题结果，可在命令后附其 test_comparison_forecasts.csv 路径。按模型、起点、步数和时刻匹配 6144 行。差异超出容差时先查版本、训练参数和数据边界。缺少第一题结果仍可完成前两步。
-4. 在 scores.csv 核对每个模型三组点数 1056、960、1056，总计 3072。按 windows.csv 的 avg 降序找首行，核对 case.csv 的 origin 和图中时刻。修改模型或场景后重新生成并更新报告，记录本人贡献。提交前检查 git status，outputs 默认被忽略，按组内要求单独选择第二题结果，避免误带缓存或公共模块。
+## 命令说明
+
+1. --replay 读取已保存的预测，重新生成 archive 中的分析表和图片，不重新训练模型。
+2. 不带 --replay 时重新训练模型，更新 rerun，保留 archive。selection.json 记录预测起点、参数和 15 个训练内窗口。程序核对三种模型的 9,216 个预测值、窗口长度、时间顺序、真实值对齐及总体误差。
+3. check_baselines 将第二题的两种共同方法与 outputs/reproduction 中的第一题结果对照，按模型、预测起点、步数和时刻匹配 6,144 行。
+
+## 结果核对
+
+- 每种模型的稳定、中间、突变场景分别包含 1,056、960、1,056 个评分点，总计 3,072 点。
+- windows.csv 按 avg 降序排列后的首行对应典型大误差窗口，case.csv 的 origin 和图中时刻应一致。
+- 超参数搜索中的无效候选可返回 inf，最终选中模型的评分应为有限值。
+- requirements-original.txt 记录历史实验环境；当前重训使用 requirements.txt。
+
+重新运行会覆盖对应的分析表与图像，正式报告使用已提交的实验结果。

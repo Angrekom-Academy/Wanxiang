@@ -24,4 +24,4 @@ Push-Location assignment/research
 Pop-Location
 ~~~
 
-重跑会更新对应结果。第二题 archive 保留历史预测，rerun 是新版重训结果。第三题评分接口为 assignment/research/solution.py。各子目录中的交接说明针对分题压缩包，完整目录无需另行解压或下载数据。
+重跑会更新对应结果。第二题 archive 保留历史预测，rerun 是新版重训结果。第三题评分接口为 assignment/research/solution.py。数据、结果文件和各题运行说明均已包含在仓库中。
